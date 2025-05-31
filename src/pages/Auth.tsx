@@ -1,19 +1,25 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Clock, Users, Building, ArrowRight } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { useAuth } from "@/components/AuthProvider";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const initialAccountType = searchParams.get('type') as 'individual' | 'restaurant' || 'individual';
   
   const [language, setLanguage] = useState<'ar' | 'en'>('ar');
   const [isLogin, setIsLogin] = useState(true);
   const [accountType, setAccountType] = useState<'individual' | 'restaurant'>(initialAccountType);
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -21,6 +27,13 @@ const Auth = () => {
     name: '',
     phone: ''
   });
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const content = {
     ar: {
@@ -69,10 +82,49 @@ const Auth = () => {
 
   const t = content[language];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement authentication logic
-    console.log('Form submitted:', { ...formData, accountType, isLogin });
+    setLoading(true);
+
+    try {
+      if (isLogin) {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: formData.email,
+          password: formData.password,
+        });
+
+        if (error) throw error;
+        
+        toast.success(language === 'ar' ? 'تم تسجيل الدخول بنجاح' : 'Login successful');
+        navigate('/dashboard');
+      } else {
+        if (formData.password !== formData.confirmPassword) {
+          toast.error(language === 'ar' ? 'كلمات المرور غير متطابقة' : 'Passwords do not match');
+          return;
+        }
+
+        const { error } = await supabase.auth.signUp({
+          email: formData.email,
+          password: formData.password,
+          options: {
+            data: {
+              name: formData.name,
+              phone: formData.phone,
+              account_type: accountType,
+            }
+          }
+        });
+
+        if (error) throw error;
+        
+        toast.success(language === 'ar' ? 'تم إنشاء الحساب بنجاح! تحقق من بريدك الإلكتروني' : 'Account created successfully! Check your email');
+      }
+    } catch (error: any) {
+      console.error('Auth error:', error);
+      toast.error(error.message || (language === 'ar' ? 'حدث خطأ' : 'An error occurred'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -205,9 +257,15 @@ const Auth = () => {
               )}
 
               {/* Submit Button */}
-              <Button type="submit" className="w-full" size="lg">
-                {isLogin ? t.loginBtn : t.signupBtn}
-                <ArrowRight className="ml-2 h-4 w-4" />
+              <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                {loading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                ) : (
+                  <>
+                    {isLogin ? t.loginBtn : t.signupBtn}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
               </Button>
             </form>
 
