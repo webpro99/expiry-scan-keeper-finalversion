@@ -1,0 +1,234 @@
+
+import React, { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Clock, Users, Building, ArrowRight } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+
+const Auth = () => {
+  const [searchParams] = useSearchParams();
+  const initialAccountType = searchParams.get('type') as 'individual' | 'restaurant' || 'individual';
+  
+  const [language, setLanguage] = useState<'ar' | 'en'>('ar');
+  const [isLogin, setIsLogin] = useState(true);
+  const [accountType, setAccountType] = useState<'individual' | 'restaurant'>(initialAccountType);
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    confirmPassword: '',
+    name: '',
+    phone: ''
+  });
+
+  const content = {
+    ar: {
+      login: "تسجيل الدخول",
+      signup: "إنشاء حساب جديد",
+      loginTitle: "أهلاً بك مرة أخرى",
+      signupTitle: "أنشئ حسابك الآن",
+      loginDesc: "سجل دخولك للوصول إلى حسابك",
+      signupDesc: "ابدأ رحلتك في إدارة تواريخ الانتهاء",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      confirmPassword: "تأكيد كلمة المرور",
+      name: "الاسم الكامل",
+      phone: "رقم الجوال",
+      loginBtn: "دخول",
+      signupBtn: "إنشاء الحساب",
+      switchToSignup: "ليس لديك حساب؟",
+      switchToLogin: "لديك حساب؟",
+      accountType: "نوع الحساب",
+      individual: "حساب فردي",
+      restaurant: "حساب مطعم",
+      backToHome: "العودة للرئيسية"
+    },
+    en: {
+      login: "Login",
+      signup: "Create New Account",
+      loginTitle: "Welcome Back",
+      signupTitle: "Create Your Account",
+      loginDesc: "Login to access your account",
+      signupDesc: "Start your journey in managing expiry dates",
+      email: "Email",
+      password: "Password",
+      confirmPassword: "Confirm Password",
+      name: "Full Name",
+      phone: "Phone Number",
+      loginBtn: "Login",
+      signupBtn: "Create Account",
+      switchToSignup: "Don't have an account?",
+      switchToLogin: "Have an account?",
+      accountType: "Account Type",
+      individual: "Individual Account",
+      restaurant: "Restaurant Account",
+      backToHome: "Back to Home"
+    }
+  };
+
+  const t = content[language];
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // TODO: Implement authentication logic
+    console.log('Form submitted:', { ...formData, accountType, isLogin });
+  };
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  return (
+    <div className={`min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8 px-4 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+      {/* Header */}
+      <div className="container mx-auto mb-8">
+        <div className="flex justify-between items-center">
+          <Link to="/" className="flex items-center space-x-2 text-blue-600 hover:text-blue-700 transition-colors">
+            <Clock className="h-6 w-6" />
+            <span className="font-semibold">{t.backToHome}</span>
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+          >
+            {language === 'ar' ? 'EN' : 'عربي'}
+          </Button>
+        </div>
+      </div>
+
+      <div className="container mx-auto max-w-md">
+        <Card className="shadow-lg">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-bold">
+              {isLogin ? t.loginTitle : t.signupTitle}
+            </CardTitle>
+            <CardDescription>
+              {isLogin ? t.loginDesc : t.signupDesc}
+            </CardDescription>
+          </CardHeader>
+          
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Account Type Selection (only for signup) */}
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label>{t.accountType}</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      variant={accountType === 'individual' ? 'default' : 'outline'}
+                      className="h-20 flex-col space-y-2"
+                      onClick={() => setAccountType('individual')}
+                    >
+                      <Users className="h-5 w-5" />
+                      <span className="text-sm">{t.individual}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={accountType === 'restaurant' ? 'default' : 'outline'}
+                      className="h-20 flex-col space-y-2"
+                      onClick={() => setAccountType('restaurant')}
+                    >
+                      <Building className="h-5 w-5" />
+                      <span className="text-sm">{t.restaurant}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Name (only for signup) */}
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label htmlFor="name">{t.name}</Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              {/* Email */}
+              <div className="space-y-2">
+                <Label htmlFor="email">{t.email}</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  required
+                />
+              </div>
+
+              {/* Phone (only for signup) */}
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label htmlFor="phone">{t.phone}</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => handleInputChange('phone', e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              {/* Password */}
+              <div className="space-y-2">
+                <Label htmlFor="password">{t.password}</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) => handleInputChange('password', e.target.value)}
+                  required
+                />
+              </div>
+
+              {/* Confirm Password (only for signup) */}
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">{t.confirmPassword}</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    value={formData.confirmPassword}
+                    onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <Button type="submit" className="w-full" size="lg">
+                {isLogin ? t.loginBtn : t.signupBtn}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </form>
+
+            {/* Switch between Login/Signup */}
+            <div className="mt-6 text-center">
+              <p className="text-sm text-gray-600">
+                {isLogin ? t.switchToSignup : t.switchToLogin}
+              </p>
+              <Button
+                variant="link"
+                className="mt-1"
+                onClick={() => setIsLogin(!isLogin)}
+              >
+                {isLogin ? t.signup : t.login}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default Auth;
