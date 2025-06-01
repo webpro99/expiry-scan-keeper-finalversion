@@ -4,11 +4,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Camera, Upload, Calendar, Package } from "lucide-react";
+import { Camera, Upload, Calendar, Package, Scan, AlertTriangle } from "lucide-react";
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthProvider';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 interface AddProductDialogProps {
   open: boolean;
@@ -20,6 +22,9 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [showManualInput, setShowManualInput] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     brand: '',
@@ -30,6 +35,70 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
     const file = event.target.files?.[0];
     if (file) {
       setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      
+      // Reset previous analysis
+      setAnalysisResult(null);
+      setShowManualInput(false);
+    }
+  };
+
+  const analyzeImage = async () => {
+    if (!imageFile) return;
+
+    setLoading(true);
+    try {
+      // Upload image first
+      const fileExt = imageFile.name.split('.').pop();
+      const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
+      
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(fileName, imageFile);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(fileName);
+
+      // Analyze the image
+      const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-product-image', {
+        body: { imageUrl: publicUrl }
+      });
+
+      if (analysisError) throw analysisError;
+
+      setAnalysisResult(analysisData);
+
+      // Auto-fill form if analysis found data
+      if (analysisData?.productName) {
+        setFormData(prev => ({ ...prev, name: analysisData.productName }));
+      }
+      if (analysisData?.brand) {
+        setFormData(prev => ({ ...prev, brand: analysisData.brand }));
+      }
+      if (analysisData?.expiryDate) {
+        setFormData(prev => ({ ...prev, expiry_date: analysisData.expiryDate }));
+      }
+
+      // Show manual input option if no expiry date detected
+      if (!analysisData?.expiryDate) {
+        setShowManualInput(true);
+        toast.info('لم يتم العثور على تاريخ انتهاء الصلاحية في الصورة. يرجى إدخاله يدوياً.');
+      }
+
+      toast.success('تم تحليل الصورة بنجاح!');
+    } catch (error: any) {
+      console.error('Error analyzing image:', error);
+      toast.error('حدث خطأ في تحليل الصورة');
+      setShowManualInput(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -50,20 +119,6 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
     return publicUrl;
   };
 
-  const analyzeImage = async (imageUrl: string) => {
-    try {
-      const { data, error } = await supabase.functions.invoke('analyze-product-image', {
-        body: { imageUrl }
-      });
-
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      console.error('Error analyzing image:', error);
-      return null;
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -71,14 +126,10 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
     setLoading(true);
     try {
       let imageUrl = '';
-      let imageAnalysis = null;
 
       // Upload image if provided
       if (imageFile) {
         imageUrl = await uploadImage(imageFile);
-        
-        // Analyze the image
-        imageAnalysis = await analyzeImage(imageUrl);
       }
 
       // Save product to database
@@ -90,7 +141,7 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
           brand: formData.brand || null,
           expiry_date: formData.expiry_date || null,
           image_url: imageUrl || null,
-          image_analysis: imageAnalysis,
+          image_analysis: analysisResult,
         });
 
       if (error) throw error;
@@ -100,6 +151,9 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
       // Reset form
       setFormData({ name: '', brand: '', expiry_date: '' });
       setImageFile(null);
+      setImagePreview(null);
+      setAnalysisResult(null);
+      setShowManualInput(false);
       
       // Refresh products list
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -120,7 +174,7 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package className="h-5 w-5" />
@@ -132,44 +186,6 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Product Name */}
-          <div className="space-y-2">
-            <Label htmlFor="name">اسم المنتج *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="مثال: حليب الصافي"
-              required
-            />
-          </div>
-
-          {/* Brand */}
-          <div className="space-y-2">
-            <Label htmlFor="brand">العلامة التجارية</Label>
-            <Input
-              id="brand"
-              value={formData.brand}
-              onChange={(e) => handleInputChange('brand', e.target.value)}
-              placeholder="مثال: الصافي"
-            />
-          </div>
-
-          {/* Expiry Date */}
-          <div className="space-y-2">
-            <Label htmlFor="expiry_date">تاريخ انتهاء الصلاحية</Label>
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                id="expiry_date"
-                type="date"
-                value={formData.expiry_date}
-                onChange={(e) => handleInputChange('expiry_date', e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
           {/* Image Upload */}
           <div className="space-y-2">
             <Label htmlFor="image">صورة المنتج</Label>
@@ -199,13 +215,102 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
                   </>
                 )}
               </Button>
+              
               {imageFile && (
-                <span className="text-sm text-gray-600">{imageFile.name}</span>
+                <Button
+                  type="button"
+                  onClick={analyzeImage}
+                  disabled={loading}
+                  className="flex items-center gap-2"
+                >
+                  <Scan className="h-4 w-4" />
+                  {loading ? 'جاري التحليل...' : 'تحليل الصورة'}
+                </Button>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              سيتم تحليل الصورة تلقائياً لاستخراج معلومات المنتج
-            </p>
+            
+            {imagePreview && (
+              <div className="mt-2">
+                <img 
+                  src={imagePreview} 
+                  alt="Preview" 
+                  className="w-full h-48 object-cover rounded-lg border"
+                />
+              </div>
+            )}
+
+            {analysisResult && (
+              <Card className="mt-2">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Badge variant="outline" className="text-green-600">
+                      تم التحليل
+                    </Badge>
+                  </div>
+                  {analysisResult.analysis && (
+                    <p className="text-sm text-gray-600">{analysisResult.analysis}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {showManualInput && (
+              <Card className="mt-2 border-orange-200 bg-orange-50">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="h-4 w-4 text-orange-600" />
+                    <span className="text-sm font-medium text-orange-800">
+                      تاريخ الانتهاء غير واضح
+                    </span>
+                  </div>
+                  <p className="text-xs text-orange-700">
+                    يرجى إدخال تاريخ انتهاء الصلاحية يدوياً في الحقل أدناه
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Product Name */}
+          <div className="space-y-2">
+            <Label htmlFor="name">اسم المنتج *</Label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+              placeholder="مثال: حليب الصافي"
+              required
+            />
+          </div>
+
+          {/* Brand */}
+          <div className="space-y-2">
+            <Label htmlFor="brand">العلامة التجارية</Label>
+            <Input
+              id="brand"
+              value={formData.brand}
+              onChange={(e) => handleInputChange('brand', e.target.value)}
+              placeholder="مثال: الصافي"
+            />
+          </div>
+
+          {/* Expiry Date */}
+          <div className="space-y-2">
+            <Label htmlFor="expiry_date">
+              تاريخ انتهاء الصلاحية
+              {showManualInput && <span className="text-red-500 ml-1">*</span>}
+            </Label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                id="expiry_date"
+                type="date"
+                value={formData.expiry_date}
+                onChange={(e) => handleInputChange('expiry_date', e.target.value)}
+                className={`pl-10 ${showManualInput ? 'border-orange-300 focus:ring-orange-500' : ''}`}
+                required={showManualInput}
+              />
+            </div>
           </div>
 
           {/* Action Buttons */}
