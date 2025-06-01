@@ -44,6 +44,16 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     navigate('/');
   };
 
+  // Apply theme to document root
+  React.useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
   const content = {
     ar: {
       title: "إدارة تواريخ الانتهاء",
@@ -74,30 +84,38 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const t = content[language as keyof typeof content];
 
   return (
-    <header className="bg-white shadow-sm border-b sticky top-0 z-50">
+    <header className="glass-effect border-b sticky top-0 z-50 shadow-sm">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-4">
             <SidebarTrigger className="md:hidden" />
-            <Clock className="h-8 w-8 text-blue-600" />
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">{t.title}</h1>
-              <p className="text-sm text-gray-600">
-                {t.welcome}، {user?.user_metadata?.name || user?.email}
-              </p>
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl">
+                <Clock className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  {t.title}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {t.welcome}، {user?.user_metadata?.name || user?.email}
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             {/* Language Toggle */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <Globe className="h-4 w-4 mr-2" />
-                  {language === 'ar' ? 'عربي' : 'EN'}
+                <Button variant="ghost" size="sm" className="gap-2">
+                  <Globe className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {language === 'ar' ? 'عربي' : 'EN'}
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent className="bg-background/95 backdrop-blur-sm">
                 <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onLanguageChange('ar')}>
@@ -112,16 +130,18 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             {/* Theme Toggle */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" className="gap-2">
                   {theme === 'light' ? (
-                    <Sun className="h-4 w-4 mr-2" />
+                    <Sun className="h-4 w-4" />
                   ) : (
-                    <Moon className="h-4 w-4 mr-2" />
+                    <Moon className="h-4 w-4" />
                   )}
-                  {theme === 'light' ? t.lightTheme : t.darkTheme}
+                  <span className="hidden sm:inline">
+                    {theme === 'light' ? t.lightTheme : t.darkTheme}
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent className="bg-background/95 backdrop-blur-sm">
                 <DropdownMenuLabel>{t.theme}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onThemeChange('light')}>
@@ -136,23 +156,24 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             </DropdownMenu>
 
             {/* Notifications */}
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" className="relative">
               <Bell className="h-4 w-4" />
+              <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
             </Button>
 
             {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                  <Avatar className="h-8 w-8">
+                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                  <Avatar className="h-9 w-9">
                     <AvatarImage src={user?.user_metadata?.avatar_url} />
-                    <AvatarFallback>
+                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
                       {user?.user_metadata?.name?.[0] || user?.email?.[0] || 'U'}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
+              <DropdownMenuContent className="w-56 bg-background/95 backdrop-blur-sm" align="end">
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">
@@ -173,7 +194,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   <span>{t.notifications}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut}>
+                <DropdownMenuItem onClick={handleSignOut} className="text-red-600 dark:text-red-400">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>{t.signOut}</span>
                 </DropdownMenuItem>

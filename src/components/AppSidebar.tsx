@@ -69,30 +69,32 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
   const isCollapsed = state === 'collapsed';
 
   return (
-    <Sidebar className="border-l border-gray-200">
-      <SidebarContent>
+    <Sidebar className="border-r border-border/50 bg-sidebar">
+      <SidebarContent className="bg-gradient-to-b from-sidebar to-sidebar/80">
         <SidebarGroup>
-          <SidebarGroupLabel className={language === 'ar' ? 'text-right' : 'text-left'}>
+          <SidebarGroupLabel className={`text-sidebar-foreground/70 font-semibold ${language === 'ar' ? 'text-right' : 'text-left'}`}>
             {language === 'ar' ? 'القائمة الرئيسية' : 'Main Menu'}
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="space-y-1">
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild>
                     <NavLink 
                       to={item.url}
                       className={({ isActive }) => 
-                        `flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                        `flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 group ${
                           isActive 
-                            ? 'bg-blue-100 text-blue-700 font-medium' 
-                            : 'text-gray-700 hover:bg-gray-100'
+                            ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg shadow-blue-500/25' 
+                            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-md'
                         } ${language === 'ar' ? 'flex-row-reverse' : ''}`
                       }
                     >
-                      <item.icon className="h-5 w-5" />
+                      <item.icon className="h-5 w-5 transition-transform group-hover:scale-110" />
                       {!isCollapsed && (
-                        <span>{language === 'ar' ? item.title : item.titleEn}</span>
+                        <span className="font-medium">
+                          {language === 'ar' ? item.title : item.titleEn}
+                        </span>
                       )}
                     </NavLink>
                   </SidebarMenuButton>
