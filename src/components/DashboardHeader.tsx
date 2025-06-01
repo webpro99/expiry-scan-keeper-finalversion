@@ -85,32 +85,32 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
   return (
     <header className="glass-effect border-b sticky top-0 z-50 shadow-sm">
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <SidebarTrigger className="md:hidden" />
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl">
-                <Clock className="h-6 w-6 text-white" />
+                <Clock className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                   {t.title}
                 </h1>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t.welcome}، {user?.user_metadata?.name || user?.email}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             {/* Language Toggle */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2">
+                <Button variant="ghost" size="sm" className="gap-2 h-8 px-2">
                   <Globe className="h-4 w-4" />
-                  <span className="hidden sm:inline">
+                  <span className="hidden sm:inline text-sm">
                     {language === 'ar' ? 'عربي' : 'EN'}
                   </span>
                 </Button>
@@ -130,13 +130,13 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             {/* Theme Toggle */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2">
+                <Button variant="ghost" size="sm" className="gap-2 h-8 px-2">
                   {theme === 'light' ? (
                     <Sun className="h-4 w-4" />
                   ) : (
                     <Moon className="h-4 w-4" />
                   )}
-                  <span className="hidden sm:inline">
+                  <span className="hidden sm:inline text-sm">
                     {theme === 'light' ? t.lightTheme : t.darkTheme}
                   </span>
                 </Button>
@@ -156,7 +156,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             </DropdownMenu>
 
             {/* Notifications */}
-            <Button variant="ghost" size="sm" className="relative">
+            <Button variant="ghost" size="sm" className="relative h-8 w-8 p-0">
               <Bell className="h-4 w-4" />
               <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
             </Button>
@@ -164,10 +164,10 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-                  <Avatar className="h-9 w-9">
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
+                  <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.user_metadata?.avatar_url} />
-                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs">
                       {user?.user_metadata?.name?.[0] || user?.email?.[0] || 'U'}
                     </AvatarFallback>
                   </Avatar>
