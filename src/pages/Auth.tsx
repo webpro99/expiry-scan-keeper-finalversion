@@ -103,7 +103,8 @@ const Auth = () => {
           return;
         }
 
-        const { error } = await supabase.auth.signUp({
+        // Sign up the user
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: formData.email,
           password: formData.password,
           options: {
@@ -115,9 +116,21 @@ const Auth = () => {
           }
         });
 
-        if (error) throw error;
+        if (signUpError) throw signUpError;
+
+        // Since email confirmation is disabled, the user should be automatically signed in
+        if (signUpData.user && !signUpData.session) {
+          // If for some reason there's no session, try to sign them in
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: formData.email,
+            password: formData.password,
+          });
+
+          if (signInError) throw signInError;
+        }
         
-        toast.success(language === 'ar' ? 'تم إنشاء الحساب بنجاح! تحقق من بريدك الإلكتروني' : 'Account created successfully! Check your email');
+        toast.success(language === 'ar' ? 'تم إنشاء الحساب بنجاح!' : 'Account created successfully!');
+        navigate('/dashboard');
       }
     } catch (error: any) {
       console.error('Auth error:', error);
