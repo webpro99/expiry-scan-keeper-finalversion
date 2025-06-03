@@ -112,4 +112,17 @@
   .glass-effect {
     @apply bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20;
   }
+
+  /* Fix sidebar text rendering issues */
+  [data-sidebar] {
+    @apply text-foreground;
+  }
+  
+  [data-sidebar="menu-button"] {
+    @apply text-foreground hover:text-accent-foreground;
+  }
+  
+  [data-sidebar="group-label"] {
+    @apply text-foreground/70;
+  }
 }

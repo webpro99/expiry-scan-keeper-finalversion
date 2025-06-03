@@ -69,30 +69,30 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
   const isCollapsed = state === 'collapsed';
 
   return (
-    <Sidebar className="border-r border-border/50 bg-sidebar transition-all duration-300 ease-in-out">
-      <SidebarContent className="bg-gradient-to-b from-sidebar to-sidebar/80">
-        <SidebarGroup>
-          <SidebarGroupLabel className={`text-sidebar-foreground/70 font-semibold transition-opacity duration-200 ${language === 'ar' ? 'text-right' : 'text-left'} ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
+    <Sidebar className="border-r border-border/50">
+      <SidebarContent className="p-0">
+        <SidebarGroup className="p-4">
+          <SidebarGroupLabel className={`text-sm font-semibold text-foreground/80 mb-4 px-2 ${language === 'ar' ? 'text-right' : 'text-left'} ${isCollapsed ? 'sr-only' : ''}`}>
             {language === 'ar' ? 'القائمة الرئيسية' : 'Main Menu'}
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className="space-y-2">
+            <SidebarMenu className="space-y-1">
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild>
+                  <SidebarMenuButton asChild className="w-full">
                     <NavLink 
                       to={item.url}
                       className={({ isActive }) => 
-                        `flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 group hover:shadow-md ${
+                        `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group text-sm font-medium min-h-[44px] ${
                           isActive 
-                            ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg shadow-blue-500/25 transform scale-105' 
-                            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:translate-x-1'
-                        } ${language === 'ar' ? 'flex-row-reverse' : ''}`
+                            ? 'bg-primary text-primary-foreground shadow-sm' 
+                            : 'text-foreground/70 hover:bg-accent hover:text-accent-foreground'
+                        } ${language === 'ar' ? 'flex-row-reverse text-right' : 'text-left'} ${isCollapsed ? 'justify-center px-2' : ''}`
                       }
                     >
-                      <item.icon className={`h-5 w-5 transition-all duration-300 group-hover:scale-110 ${isCollapsed ? 'mx-auto' : ''}`} />
+                      <item.icon className={`h-5 w-5 flex-shrink-0 transition-transform duration-200 group-hover:scale-110 ${isCollapsed ? '' : language === 'ar' ? 'ml-2' : 'mr-2'}`} />
                       {!isCollapsed && (
-                        <span className={`font-medium transition-opacity duration-200 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
+                        <span className="transition-opacity duration-200 truncate">
                           {language === 'ar' ? item.title : item.titleEn}
                         </span>
                       )}
