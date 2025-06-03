@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Clock, Plus, Calendar, Search, AlertTriangle, CheckCircle, TrendingUp } from "lucide-react";
+import { Clock, Plus, Calendar, Search, AlertTriangle, CheckCircle, TrendingUp, Package, Zap } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ProductList from "@/components/ProductList";
@@ -82,7 +82,9 @@ const Dashboard = () => {
       quickActions: "إجراءات سريعة",
       addProductBtn: "إضافة منتج",
       scanProduct: "مسح منتج",
-      viewReports: "عرض التقارير"
+      viewReports: "عرض التقارير",
+      overview: "نظرة عامة",
+      recentActivity: "النشاط الأخير"
     },
     en: {
       addProduct: "Add New Product",
@@ -98,7 +100,9 @@ const Dashboard = () => {
       quickActions: "Quick Actions",
       addProductBtn: "Add Product",
       scanProduct: "Scan Product",
-      viewReports: "View Reports"
+      viewReports: "View Reports",
+      overview: "Overview",
+      recentActivity: "Recent Activity"
     }
   };
 
@@ -107,7 +111,12 @@ const Dashboard = () => {
   if (preferencesLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center gradient-bg">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="flex flex-col items-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center animate-pulse">
+            <Package className="w-6 h-6 text-white" />
+          </div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+        </div>
       </div>
     );
   }
@@ -126,127 +135,178 @@ const Dashboard = () => {
               onThemeChange={updateTheme}
             />
 
-            <main className="container mx-auto px-4 py-8 space-y-8">
-              {/* Action Bar */}
-              <div className="flex flex-col sm:flex-row gap-4">
-                <div className="flex-1">
-                  <div className="relative">
-                    <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4 ${preferences.language === 'ar' ? 'right-3' : 'left-3'}`} />
-                    <Input
-                      placeholder={t.searchPlaceholder}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className={`glass-effect ${preferences.language === 'ar' ? 'pr-10' : 'pl-10'}`}
-                    />
-                  </div>
-                </div>
-                <Button 
-                  onClick={() => setShowAddProduct(true)} 
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t.addProduct}
-                </Button>
-              </div>
-
-              {/* Enhanced Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card className="card-hover border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/50 dark:to-blue-800/50">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-blue-900 dark:text-blue-100">{t.totalProducts}</CardTitle>
-                    <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{stats.total}</div>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
+            <main className="container mx-auto px-6 py-8 space-y-8">
+              {/* Hero Section */}
+              <div className="card-modern rounded-3xl p-8 card-hover">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+                  <div className={`space-y-2 ${preferences.language === 'ar' ? 'text-right' : 'text-left'}`}>
+                    <h1 className="text-3xl font-bold text-gradient">
+                      {t.overview}
+                    </h1>
+                    <p className="text-muted-foreground text-lg">
                       {t.allProducts}
                     </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <div className="relative flex-1 min-w-[300px]">
+                      <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5 ${preferences.language === 'ar' ? 'right-4' : 'left-4'}`} />
+                      <Input
+                        placeholder={t.searchPlaceholder}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className={`search-modern ${preferences.language === 'ar' ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-4 rounded-2xl border-0 text-base`}
+                      />
+                    </div>
+                    <Button 
+                      onClick={() => setShowAddProduct(true)} 
+                      className="btn-modern rounded-2xl px-8 py-4 text-base font-semibold"
+                    >
+                      <Plus className="h-5 w-5 mr-2" />
+                      {t.addProduct}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <Card className="card-hover border-0 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border-blue-200/20 dark:border-blue-800/20">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <div>
+                      <CardTitle className="text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                        {t.totalProducts}
+                      </CardTitle>
+                      <CardDescription className="text-blue-600/70 dark:text-blue-400/70 mt-2">
+                        {t.allProducts}
+                      </CardDescription>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500">
+                      <Package className="h-6 w-6 text-white" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pb-6">
+                    <div className="text-3xl font-bold text-blue-700 dark:text-blue-300">{stats.total}</div>
                   </CardContent>
                 </Card>
                 
-                <Card className="card-hover border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/50 dark:to-red-800/50">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-red-900 dark:text-red-100">{t.expired}</CardTitle>
-                    <AlertTriangle className="h-4 w-4 text-red-500 dark:text-red-400" />
+                <Card className="card-hover border-0 bg-gradient-to-br from-red-500/10 to-pink-500/10 border-red-200/20 dark:border-red-800/20">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <div>
+                      <CardTitle className="text-sm font-semibold text-red-700 dark:text-red-300 uppercase tracking-wide">
+                        {t.expired}
+                      </CardTitle>
+                      <CardDescription className="text-red-600/70 dark:text-red-400/70 mt-2">
+                        {t.expiredDesc}
+                      </CardDescription>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gradient-to-br from-red-500 to-pink-500">
+                      <AlertTriangle className="h-6 w-6 text-white" />
+                    </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.expired}</div>
-                    <p className="text-xs text-red-600 dark:text-red-400">
-                      {t.expiredDesc}
-                    </p>
+                  <CardContent className="pb-6">
+                    <div className="text-3xl font-bold text-red-700 dark:text-red-300">{stats.expired}</div>
                   </CardContent>
                 </Card>
                 
-                <Card className="card-hover border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/50 dark:to-orange-800/50">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-orange-900 dark:text-orange-100">{t.expiringSoon}</CardTitle>
-                    <Clock className="h-4 w-4 text-orange-500 dark:text-orange-400" />
+                <Card className="card-hover border-0 bg-gradient-to-br from-orange-500/10 to-yellow-500/10 border-orange-200/20 dark:border-orange-800/20">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <div>
+                      <CardTitle className="text-sm font-semibold text-orange-700 dark:text-orange-300 uppercase tracking-wide">
+                        {t.expiringSoon}
+                      </CardTitle>
+                      <CardDescription className="text-orange-600/70 dark:text-orange-400/70 mt-2">
+                        {t.expiringSoonDesc}
+                      </CardDescription>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gradient-to-br from-orange-500 to-yellow-500">
+                      <Clock className="h-6 w-6 text-white" />
+                    </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{stats.expiringSoon}</div>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">
-                      {t.expiringSoonDesc}
-                    </p>
+                  <CardContent className="pb-6">
+                    <div className="text-3xl font-bold text-orange-700 dark:text-orange-300">{stats.expiringSoon}</div>
                   </CardContent>
                 </Card>
 
-                <Card className="card-hover border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/50 dark:to-green-800/50">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-green-900 dark:text-green-100">{t.good}</CardTitle>
-                    <CheckCircle className="h-4 w-4 text-green-500 dark:text-green-400" />
+                <Card className="card-hover border-0 bg-gradient-to-br from-green-500/10 to-emerald-500/10 border-green-200/20 dark:border-green-800/20">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <div>
+                      <CardTitle className="text-sm font-semibold text-green-700 dark:text-green-300 uppercase tracking-wide">
+                        {t.good}
+                      </CardTitle>
+                      <CardDescription className="text-green-600/70 dark:text-green-400/70 mt-2">
+                        {t.goodDesc}
+                      </CardDescription>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-500">
+                      <CheckCircle className="h-6 w-6 text-white" />
+                    </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-green-600 dark:text-green-400">{stats.good}</div>
-                    <p className="text-xs text-green-600 dark:text-green-400">
-                      {t.goodDesc}
-                    </p>
+                  <CardContent className="pb-6">
+                    <div className="text-3xl font-bold text-green-700 dark:text-green-300">{stats.good}</div>
                   </CardContent>
                 </Card>
               </div>
 
               {/* Quick Actions */}
-              <Card className="glass-effect card-hover">
+              <Card className="card-modern card-hover border-0">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                    {t.quickActions}
-                  </CardTitle>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-500">
+                      <Zap className="h-5 w-5 text-white" />
+                    </div>
+                    <CardTitle className="text-xl font-bold">{t.quickActions}</CardTitle>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <Button 
                       onClick={() => setShowAddProduct(true)}
-                      className="h-16 text-base glass-effect border hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                      className="h-20 rounded-2xl bg-gradient-to-br from-purple-500/10 to-indigo-500/10 border border-purple-200/20 dark:border-purple-800/20 hover:from-purple-500/20 hover:to-indigo-500/20 text-foreground"
                       variant="outline"
                     >
-                      <Plus className="h-5 w-5 mr-2" />
-                      {t.addProductBtn}
+                      <div className="flex flex-col items-center gap-2">
+                        <Plus className="h-6 w-6" />
+                        <span className="font-semibold">{t.addProductBtn}</span>
+                      </div>
                     </Button>
                     <Button 
-                      className="h-16 text-base glass-effect border hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                      className="h-20 rounded-2xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-200/20 dark:border-green-800/20 hover:from-green-500/20 hover:to-emerald-500/20 text-foreground"
                       variant="outline"
                     >
-                      <Calendar className="h-5 w-5 mr-2" />
-                      {t.scanProduct}
+                      <div className="flex flex-col items-center gap-2">
+                        <Calendar className="h-6 w-6" />
+                        <span className="font-semibold">{t.scanProduct}</span>
+                      </div>
                     </Button>
                     <Button 
-                      className="h-16 text-base glass-effect border hover:bg-green-50 dark:hover:bg-green-900/20"
+                      className="h-20 rounded-2xl bg-gradient-to-br from-orange-500/10 to-red-500/10 border border-orange-200/20 dark:border-orange-800/20 hover:from-orange-500/20 hover:to-red-500/20 text-foreground"
                       variant="outline"
                     >
-                      <TrendingUp className="h-5 w-5 mr-2" />
-                      {t.viewReports}
+                      <div className="flex flex-col items-center gap-2">
+                        <TrendingUp className="h-6 w-6" />
+                        <span className="font-semibold">{t.viewReports}</span>
+                      </div>
                     </Button>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Products List */}
-              <div className="glass-effect rounded-xl p-6">
-                <ProductList searchTerm={searchTerm} />
-              </div>
+              <Card className="card-modern border-0">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500">
+                      <Package className="h-5 w-5 text-white" />
+                    </div>
+                    <CardTitle className="text-xl font-bold">{t.recentActivity}</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ProductList searchTerm={searchTerm} />
+                </CardContent>
+              </Card>
             </main>
 
-            {/* Add Product Dialog */}
             <AddProductDialog 
               open={showAddProduct} 
               onOpenChange={setShowAddProduct} 

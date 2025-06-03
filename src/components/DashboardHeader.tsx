@@ -2,13 +2,14 @@
 import React from 'react';
 import { Button } from "@/components/ui/button";
 import { 
-  Clock, 
   LogOut, 
   Globe, 
   Sun, 
   Moon,
   User,
-  Bell
+  Bell,
+  Search,
+  Sparkles
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
 
 interface DashboardHeaderProps {
   language: string;
@@ -44,7 +46,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     navigate('/');
   };
 
-  // Apply theme to document root
   React.useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -65,7 +66,8 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       language: "اللغة",
       theme: "المظهر",
       lightTheme: "فاتح",
-      darkTheme: "داكن"
+      darkTheme: "داكن",
+      search: "البحث السريع..."
     },
     en: {
       title: "Expiry Date Management",
@@ -77,106 +79,130 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
       language: "Language",
       theme: "Theme",
       lightTheme: "Light",
-      darkTheme: "Dark"
+      darkTheme: "Dark",
+      search: "Quick search..."
     }
   };
 
   const t = content[language as keyof typeof content];
 
   return (
-    <header className="glass-effect border-b sticky top-0 z-50 shadow-sm">
-      <div className="container mx-auto px-4 py-3">
+    <header className="glass-modern border-b border-white/20 dark:border-gray-700/30 sticky top-0 z-50">
+      <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <SidebarTrigger className="md:hidden" />
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl">
-                <Clock className="h-5 w-5 text-white" />
+          <div className="flex items-center space-x-6">
+            <SidebarTrigger className="lg:hidden p-2 hover:bg-accent/50 rounded-xl transition-colors" />
+            
+            <div className="flex items-center space-x-4">
+              <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-2xl shadow-lg">
+                <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <div className={language === 'ar' ? 'text-right' : 'text-left'}>
+                <h1 className="text-xl font-bold text-gradient">
                   {t.title}
                 </h1>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {t.welcome}، {user?.user_metadata?.name || user?.email}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
-            {/* Language Toggle */}
+          <div className="flex-1 max-w-md mx-8 hidden md:block">
+            <div className="relative">
+              <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4 ${language === 'ar' ? 'right-4' : 'left-4'}`} />
+              <Input
+                placeholder={t.search}
+                className={`search-modern ${language === 'ar' ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3 rounded-2xl border-0 focus:ring-2 focus:ring-purple-500/20`}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-3">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2 h-8 px-2">
+                <Button variant="ghost" size="sm" className="gap-2 h-10 px-4 rounded-xl hover:bg-accent/50">
                   <Globe className="h-4 w-4" />
-                  <span className="hidden sm:inline text-sm">
+                  <span className="hidden sm:inline text-sm font-medium">
                     {language === 'ar' ? 'عربي' : 'EN'}
                   </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-background/95 backdrop-blur-sm">
-                <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onLanguageChange('ar')}>
+              <DropdownMenuContent className="card-modern rounded-2xl p-2 border-0 shadow-xl">
+                <DropdownMenuLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  {t.language}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem 
+                  onClick={() => onLanguageChange('ar')}
+                  className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
+                >
                   عربي
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onLanguageChange('en')}>
+                <DropdownMenuItem 
+                  onClick={() => onLanguageChange('en')}
+                  className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
+                >
                   English
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Theme Toggle */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2 h-8 px-2">
+                <Button variant="ghost" size="sm" className="gap-2 h-10 px-4 rounded-xl hover:bg-accent/50">
                   {theme === 'light' ? (
                     <Sun className="h-4 w-4" />
                   ) : (
                     <Moon className="h-4 w-4" />
                   )}
-                  <span className="hidden sm:inline text-sm">
+                  <span className="hidden sm:inline text-sm font-medium">
                     {theme === 'light' ? t.lightTheme : t.darkTheme}
                   </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-background/95 backdrop-blur-sm">
-                <DropdownMenuLabel>{t.theme}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onThemeChange('light')}>
+              <DropdownMenuContent className="card-modern rounded-2xl p-2 border-0 shadow-xl">
+                <DropdownMenuLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  {t.theme}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem 
+                  onClick={() => onThemeChange('light')}
+                  className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
+                >
                   <Sun className="h-4 w-4 mr-2" />
                   {t.lightTheme}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onThemeChange('dark')}>
+                <DropdownMenuItem 
+                  onClick={() => onThemeChange('dark')}
+                  className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
+                >
                   <Moon className="h-4 w-4 mr-2" />
                   {t.darkTheme}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Notifications */}
-            <Button variant="ghost" size="sm" className="relative h-8 w-8 p-0">
-              <Bell className="h-4 w-4" />
-              <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+            <Button variant="ghost" size="sm" className="relative h-10 w-10 p-0 rounded-xl hover:bg-accent/50">
+              <Bell className="h-5 w-5" />
+              <span className="absolute -top-1 -right-1 h-3 w-3 bg-gradient-to-br from-red-500 to-pink-500 rounded-full border-2 border-background"></span>
             </Button>
 
-            {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
-                  <Avatar className="h-8 w-8">
+                <Button variant="ghost" className="relative h-10 w-10 rounded-2xl p-0 hover:bg-accent/50">
+                  <Avatar className="h-10 w-10 border-2 border-white/20 dark:border-gray-700/30">
                     <AvatarImage src={user?.user_metadata?.avatar_url} />
-                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs">
+                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white text-sm font-medium">
                       {user?.user_metadata?.name?.[0] || user?.email?.[0] || 'U'}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 bg-background/95 backdrop-blur-sm" align="end">
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">
+              <DropdownMenuContent className="w-64 card-modern rounded-2xl p-2 border-0 shadow-xl" align="end">
+                <DropdownMenuLabel className="font-normal p-3">
+                  <div className="flex flex-col space-y-2">
+                    <p className="text-sm font-semibold leading-none">
                       {user?.user_metadata?.name || 'User'}
                     </p>
                     <p className="text-xs leading-none text-muted-foreground">
@@ -184,17 +210,20 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                     </p>
                   </div>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50">
                   <User className="mr-2 h-4 w-4" />
                   <span>{t.profile}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50">
                   <Bell className="mr-2 h-4 w-4" />
                   <span>{t.notifications}</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut} className="text-red-600 dark:text-red-400">
+                <DropdownMenuSeparator className="bg-border/50" />
+                <DropdownMenuItem 
+                  onClick={handleSignOut} 
+                  className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-red-500/10 text-red-600 dark:text-red-400"
+                >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>{t.signOut}</span>
                 </DropdownMenuItem>

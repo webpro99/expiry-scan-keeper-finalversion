@@ -7,7 +7,8 @@ import {
   Settings, 
   Calendar,
   BarChart3,
-  Camera
+  Camera,
+  ChevronRight
 } from 'lucide-react';
 import {
   Sidebar,
@@ -27,36 +28,42 @@ const menuItems = [
     titleEn: "Dashboard", 
     url: "/dashboard",
     icon: Home,
+    color: "from-blue-500 to-cyan-500"
   },
   {
     title: "المنتجات",
     titleEn: "Products",
     url: "/products", 
     icon: Package,
+    color: "from-green-500 to-emerald-500"
   },
   {
     title: "المسح الضوئي",
     titleEn: "Scanner",
     url: "/scanner",
     icon: Camera,
+    color: "from-purple-500 to-violet-500"
   },
   {
     title: "التقارير", 
     titleEn: "Reports",
     url: "/reports",
     icon: BarChart3,
+    color: "from-orange-500 to-red-500"
   },
   {
     title: "التقويم",
     titleEn: "Calendar", 
     url: "/calendar",
     icon: Calendar,
+    color: "from-pink-500 to-rose-500"
   },
   {
     title: "الإعدادات",
     titleEn: "Settings",
     url: "/settings",
     icon: Settings,
+    color: "from-gray-500 to-slate-500"
   },
 ];
 
@@ -69,32 +76,65 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
   const isCollapsed = state === 'collapsed';
 
   return (
-    <Sidebar className="border-r border-border/50">
+    <Sidebar className="sidebar-modern">
       <SidebarContent className="p-0">
-        <SidebarGroup className="p-4">
-          <SidebarGroupLabel className={`text-sm font-semibold text-foreground/80 mb-4 px-2 ${language === 'ar' ? 'text-right' : 'text-left'} ${isCollapsed ? 'sr-only' : ''}`}>
-            {language === 'ar' ? 'القائمة الرئيسية' : 'Main Menu'}
+        <div className="p-6 border-b border-white/10 dark:border-gray-700/30">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center">
+              <Package className="w-5 h-5 text-white" />
+            </div>
+            {!isCollapsed && (
+              <div className={language === 'ar' ? 'text-right' : 'text-left'}>
+                <h2 className="font-bold text-lg text-gradient">
+                  {language === 'ar' ? 'إدارة المنتجات' : 'Product Manager'}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {language === 'ar' ? 'نظام إدارة تواريخ الانتهاء' : 'Expiry Management System'}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <SidebarGroup className="px-4 py-6">
+          <SidebarGroupLabel className={`text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 ${language === 'ar' ? 'text-right' : 'text-left'} ${isCollapsed ? 'sr-only' : ''}`}>
+            {language === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'}
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className="space-y-1">
+            <SidebarMenu className="space-y-2">
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild className="w-full">
+                  <SidebarMenuButton asChild className="p-0">
                     <NavLink 
                       to={item.url}
                       className={({ isActive }) => 
-                        `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group text-sm font-medium min-h-[44px] ${
+                        `group flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-300 relative overflow-hidden ${
                           isActive 
-                            ? 'bg-primary text-primary-foreground shadow-sm' 
-                            : 'text-foreground/70 hover:bg-accent hover:text-accent-foreground'
-                        } ${language === 'ar' ? 'flex-row-reverse text-right' : 'text-left'} ${isCollapsed ? 'justify-center px-2' : ''}`
+                            ? `bg-gradient-to-r ${item.color} text-white shadow-lg shadow-purple-500/25` 
+                            : 'text-foreground/70 hover:bg-accent/50 hover:text-accent-foreground'
+                        } ${language === 'ar' ? 'flex-row-reverse text-right' : 'text-left'} ${isCollapsed ? 'justify-center px-3' : ''}`
                       }
                     >
-                      <item.icon className={`h-5 w-5 flex-shrink-0 transition-transform duration-200 group-hover:scale-110 ${isCollapsed ? '' : language === 'ar' ? 'ml-2' : 'mr-2'}`} />
-                      {!isCollapsed && (
-                        <span className="transition-opacity duration-200 truncate">
-                          {language === 'ar' ? item.title : item.titleEn}
-                        </span>
+                      {({ isActive }) => (
+                        <>
+                          <div className={`p-2 rounded-xl transition-all duration-300 ${
+                            isActive 
+                              ? 'bg-white/20' 
+                              : 'bg-muted/50 group-hover:bg-accent'
+                          }`}>
+                            <item.icon className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
+                          </div>
+                          {!isCollapsed && (
+                            <>
+                              <span className="font-medium transition-all duration-300 flex-1">
+                                {language === 'ar' ? item.title : item.titleEn}
+                              </span>
+                              <ChevronRight className={`w-4 h-4 transition-all duration-300 ${
+                                isActive ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'
+                              } ${language === 'ar' ? 'rotate-180' : ''}`} />
+                            </>
+                          )}
+                        </>
                       )}
                     </NavLink>
                   </SidebarMenuButton>
