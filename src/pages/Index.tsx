@@ -1,14 +1,16 @@
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, Users, Building, Camera, Calendar, Shield, ArrowRight, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/components/AuthProvider";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import LandingHeader from "@/components/LandingHeader";
 
 const Index = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [language, setLanguage] = useState('ar');
+  const [theme, setTheme] = useState('light');
 
   // Redirect to dashboard if already logged in
   useEffect(() => {
@@ -17,10 +19,27 @@ const Index = () => {
     }
   }, [user, navigate]);
 
+  // Apply theme to document root
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
   return (
     <div className="min-h-screen gradient-bg">
-      {/* Hero Section */}
-      <section className="relative py-20 px-4 overflow-hidden">
+      <LandingHeader 
+        language={language}
+        theme={theme}
+        onLanguageChange={setLanguage}
+        onThemeChange={setTheme}
+      />
+      
+      {/* Hero Section - Added top padding to account for fixed header */}
+      <section className="relative py-20 px-4 overflow-hidden pt-32">
         <div className="absolute inset-0 bg-grid-white/10 bg-grid-16 [mask-image:radial-gradient(white,transparent_70%)]" />
         <div className="container mx-auto text-center relative">
           <div className="flex justify-center mb-6">
