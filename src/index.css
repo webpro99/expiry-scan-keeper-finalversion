@@ -99,6 +99,30 @@
   html.dark {
     color-scheme: dark;
   }
+
+  /* RTL/LTR Support */
+  [dir="rtl"] {
+    text-align: right;
+  }
+
+  [dir="ltr"] {
+    text-align: left;
+  }
+
+  /* RTL specific sidebar positioning */
+  [dir="rtl"] .sidebar-container {
+    flex-direction: row-reverse;
+  }
+
+  [dir="rtl"] .sidebar-content {
+    border-right: none;
+    border-left: 1px solid hsl(var(--border));
+  }
+
+  [dir="ltr"] .sidebar-content {
+    border-left: none;
+    border-right: 1px solid hsl(var(--border));
+  }
 }
 
 @layer components {
@@ -127,7 +151,7 @@
   }
 
   .sidebar-modern {
-    @apply bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-r border-white/20 dark:border-gray-700/30;
+    @apply bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-white/20 dark:border-gray-700/30;
   }
 
   .search-modern {

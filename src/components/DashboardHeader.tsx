@@ -40,6 +40,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 }) => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const isRTL = language === 'ar';
 
   const handleSignOut = async () => {
     await signOut();
@@ -89,15 +90,15 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   return (
     <header className="glass-modern border-b border-white/20 dark:border-gray-700/30 sticky top-0 z-50">
       <div className="container mx-auto px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-6">
+        <div className={`flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
+          <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-6 flex-row-reverse' : 'space-x-6'}`}>
             <SidebarTrigger className="lg:hidden p-2 hover:bg-accent/50 rounded-xl transition-colors" />
             
-            <div className="flex items-center space-x-4">
+            <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-4 flex-row-reverse' : 'space-x-4'}`}>
               <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-2xl shadow-lg">
                 <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <div className={language === 'ar' ? 'text-right' : 'text-left'}>
+              <div className={isRTL ? 'text-right' : 'text-left'}>
                 <h1 className="text-xl font-bold text-gradient">
                   {t.title}
                 </h1>
@@ -110,15 +111,15 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
           <div className="flex-1 max-w-md mx-8 hidden md:block">
             <div className="relative">
-              <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4 ${language === 'ar' ? 'right-4' : 'left-4'}`} />
+              <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4 ${isRTL ? 'right-4' : 'left-4'}`} />
               <Input
                 placeholder={t.search}
-                className={`search-modern ${language === 'ar' ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3 rounded-2xl border-0 focus:ring-2 focus:ring-purple-500/20`}
+                className={`search-modern ${isRTL ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4 text-left'} py-3 rounded-2xl border-0 focus:ring-2 focus:ring-purple-500/20`}
               />
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-3 flex-row-reverse' : 'space-x-3'}`}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-2 h-10 px-4 rounded-xl hover:bg-accent/50">
@@ -170,14 +171,14 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   onClick={() => onThemeChange('light')}
                   className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
                 >
-                  <Sun className="h-4 w-4 mr-2" />
+                  <Sun className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   {t.lightTheme}
                 </DropdownMenuItem>
                 <DropdownMenuItem 
                   onClick={() => onThemeChange('dark')}
                   className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50"
                 >
-                  <Moon className="h-4 w-4 mr-2" />
+                  <Moon className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   {t.darkTheme}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -201,7 +202,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-64 card-modern rounded-2xl p-2 border-0 shadow-xl" align="end">
                 <DropdownMenuLabel className="font-normal p-3">
-                  <div className="flex flex-col space-y-2">
+                  <div className={`flex flex-col space-y-2 ${isRTL ? 'text-right' : 'text-left'}`}>
                     <p className="text-sm font-semibold leading-none">
                       {user?.user_metadata?.name || 'User'}
                     </p>
@@ -212,11 +213,11 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border/50" />
                 <DropdownMenuItem className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50">
-                  <User className="mr-2 h-4 w-4" />
+                  <User className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   <span>{t.profile}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-accent/50">
-                  <Bell className="mr-2 h-4 w-4" />
+                  <Bell className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   <span>{t.notifications}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border/50" />
@@ -224,7 +225,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   onClick={handleSignOut} 
                   className="rounded-xl px-3 py-2 cursor-pointer transition-colors hover:bg-red-500/10 text-red-600 dark:text-red-400"
                 >
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <LogOut className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   <span>{t.signOut}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

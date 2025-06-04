@@ -74,22 +74,26 @@ interface AppSidebarProps {
 export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
   const { state } = useSidebar();
   const isCollapsed = state === 'collapsed';
+  const isRTL = language === 'ar';
 
   return (
-    <Sidebar className="sidebar-modern">
+    <Sidebar 
+      className="sidebar-modern sidebar-content"
+      side={isRTL ? "right" : "left"}
+    >
       <SidebarContent className="p-0">
         <div className="p-6 border-b border-white/10 dark:border-gray-700/30">
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center">
               <Package className="w-5 h-5 text-white" />
             </div>
             {!isCollapsed && (
-              <div className={language === 'ar' ? 'text-right' : 'text-left'}>
+              <div className={isRTL ? 'text-right' : 'text-left'}>
                 <h2 className="font-bold text-lg text-gradient">
-                  {language === 'ar' ? 'إدارة المنتجات' : 'Product Manager'}
+                  {isRTL ? 'إدارة المنتجات' : 'Product Manager'}
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {language === 'ar' ? 'نظام إدارة تواريخ الانتهاء' : 'Expiry Management System'}
+                  {isRTL ? 'نظام إدارة تواريخ الانتهاء' : 'Expiry Management System'}
                 </p>
               </div>
             )}
@@ -97,8 +101,8 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
         </div>
 
         <SidebarGroup className="px-4 py-6">
-          <SidebarGroupLabel className={`text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 ${language === 'ar' ? 'text-right' : 'text-left'} ${isCollapsed ? 'sr-only' : ''}`}>
-            {language === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'}
+          <SidebarGroupLabel className={`text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 ${isRTL ? 'text-right' : 'text-left'} ${isCollapsed ? 'sr-only' : ''}`}>
+            {isRTL ? 'القائمة الرئيسية' : 'Main Navigation'}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="space-y-2">
@@ -112,7 +116,7 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
                           isActive 
                             ? `bg-gradient-to-r ${item.color} text-white shadow-lg shadow-purple-500/25` 
                             : 'text-foreground/70 hover:bg-accent/50 hover:text-accent-foreground'
-                        } ${language === 'ar' ? 'flex-row-reverse text-right' : 'text-left'} ${isCollapsed ? 'justify-center px-3' : ''}`
+                        } ${isRTL ? 'flex-row-reverse text-right' : 'text-left'} ${isCollapsed ? 'justify-center px-3' : ''}`
                       }
                     >
                       {({ isActive }) => (
@@ -127,11 +131,11 @@ export function AppSidebar({ language = 'ar' }: AppSidebarProps) {
                           {!isCollapsed && (
                             <>
                               <span className="font-medium transition-all duration-300 flex-1">
-                                {language === 'ar' ? item.title : item.titleEn}
+                                {isRTL ? item.title : item.titleEn}
                               </span>
                               <ChevronRight className={`w-4 h-4 transition-all duration-300 ${
-                                isActive ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0'
-                              } ${language === 'ar' ? 'rotate-180' : ''}`} />
+                                isActive ? 'opacity-100 translate-x-0' : 'opacity-0 group-hover:opacity-100'
+                              } ${isRTL ? 'rotate-180 -translate-x-2 group-hover:translate-x-0' : '-translate-x-2 group-hover:translate-x-0'}`} />
                             </>
                           )}
                         </>

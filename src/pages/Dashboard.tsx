@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, Plus, Calendar, Search, AlertTriangle, CheckCircle, TrendingUp, Package, Zap } from "lucide-react";
@@ -21,6 +21,13 @@ const Dashboard = () => {
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { preferences, loading: preferencesLoading, updateLanguage, updateTheme } = useUserPreferences();
+
+  // Set document direction based on language
+  useEffect(() => {
+    const isRTL = preferences.language === 'ar';
+    document.documentElement.setAttribute('dir', isRTL ? 'rtl' : 'ltr');
+    document.documentElement.classList.toggle('rtl', isRTL);
+  }, [preferences.language]);
 
   // Query for products statistics
   const { data: products } = useQuery({
@@ -66,6 +73,7 @@ const Dashboard = () => {
   };
 
   const stats = getProductStats();
+  const isRTL = preferences.language === 'ar';
 
   const content = {
     ar: {
@@ -124,7 +132,7 @@ const Dashboard = () => {
   return (
     <ProtectedRoute>
       <SidebarProvider>
-        <div className={`min-h-screen w-full gradient-bg ${preferences.language === 'ar' ? 'rtl' : 'ltr'}`}>
+        <div className={`min-h-screen w-full gradient-bg sidebar-container ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
           <AppSidebar language={preferences.language} />
           
           <SidebarInset>
@@ -138,8 +146,8 @@ const Dashboard = () => {
             <main className="container mx-auto px-6 py-8 space-y-8">
               {/* Hero Section */}
               <div className="card-modern rounded-3xl p-8 card-hover">
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-                  <div className={`space-y-2 ${preferences.language === 'ar' ? 'text-right' : 'text-left'}`}>
+                <div className={`flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
+                  <div className={`space-y-2 ${isRTL ? 'text-right' : 'text-left'}`}>
                     <h1 className="text-3xl font-bold text-gradient">
                       {t.overview}
                     </h1>
@@ -147,21 +155,21 @@ const Dashboard = () => {
                       {t.allProducts}
                     </p>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-4">
+                  <div className={`flex flex-col sm:flex-row gap-4 ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
                     <div className="relative flex-1 min-w-[300px]">
-                      <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5 ${preferences.language === 'ar' ? 'right-4' : 'left-4'}`} />
+                      <Search className={`absolute top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5 ${isRTL ? 'right-4' : 'left-4'}`} />
                       <Input
                         placeholder={t.searchPlaceholder}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className={`search-modern ${preferences.language === 'ar' ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-4 rounded-2xl border-0 text-base`}
+                        className={`search-modern ${isRTL ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4 text-left'} py-4 rounded-2xl border-0 text-base`}
                       />
                     </div>
                     <Button 
                       onClick={() => setShowAddProduct(true)} 
                       className="btn-modern rounded-2xl px-8 py-4 text-base font-semibold"
                     >
-                      <Plus className="h-5 w-5 mr-2" />
+                      <Plus className={`h-5 w-5 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                       {t.addProduct}
                     </Button>
                   </div>
@@ -171,8 +179,8 @@ const Dashboard = () => {
               {/* Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Card className="card-hover border-0 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border-blue-200/20 dark:border-blue-800/20">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                    <div>
+                  <CardHeader className={`flex ${isRTL ? 'flex-row-reverse' : 'flex-row'} items-center justify-between space-y-0 pb-3`}>
+                    <div className={isRTL ? 'text-right' : 'text-left'}>
                       <CardTitle className="text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
                         {t.totalProducts}
                       </CardTitle>
@@ -190,8 +198,8 @@ const Dashboard = () => {
                 </Card>
                 
                 <Card className="card-hover border-0 bg-gradient-to-br from-red-500/10 to-pink-500/10 border-red-200/20 dark:border-red-800/20">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                    <div>
+                  <CardHeader className={`flex ${isRTL ? 'flex-row-reverse' : 'flex-row'} items-center justify-between space-y-0 pb-3`}>
+                    <div className={isRTL ? 'text-right' : 'text-left'}>
                       <CardTitle className="text-sm font-semibold text-red-700 dark:text-red-300 uppercase tracking-wide">
                         {t.expired}
                       </CardTitle>
@@ -209,8 +217,8 @@ const Dashboard = () => {
                 </Card>
                 
                 <Card className="card-hover border-0 bg-gradient-to-br from-orange-500/10 to-yellow-500/10 border-orange-200/20 dark:border-orange-800/20">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                    <div>
+                  <CardHeader className={`flex ${isRTL ? 'flex-row-reverse' : 'flex-row'} items-center justify-between space-y-0 pb-3`}>
+                    <div className={isRTL ? 'text-right' : 'text-left'}>
                       <CardTitle className="text-sm font-semibold text-orange-700 dark:text-orange-300 uppercase tracking-wide">
                         {t.expiringSoon}
                       </CardTitle>
@@ -228,8 +236,8 @@ const Dashboard = () => {
                 </Card>
 
                 <Card className="card-hover border-0 bg-gradient-to-br from-green-500/10 to-emerald-500/10 border-green-200/20 dark:border-green-800/20">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                    <div>
+                  <CardHeader className={`flex ${isRTL ? 'flex-row-reverse' : 'flex-row'} items-center justify-between space-y-0 pb-3`}>
+                    <div className={isRTL ? 'text-right' : 'text-left'}>
                       <CardTitle className="text-sm font-semibold text-green-700 dark:text-green-300 uppercase tracking-wide">
                         {t.good}
                       </CardTitle>
@@ -250,7 +258,7 @@ const Dashboard = () => {
               {/* Quick Actions */}
               <Card className="card-modern card-hover border-0">
                 <CardHeader>
-                  <div className="flex items-center gap-3">
+                  <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-500">
                       <Zap className="h-5 w-5 text-white" />
                     </div>
@@ -294,7 +302,7 @@ const Dashboard = () => {
               {/* Products List */}
               <Card className="card-modern border-0">
                 <CardHeader>
-                  <div className="flex items-center gap-3">
+                  <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500">
                       <Package className="h-5 w-5 text-white" />
                     </div>

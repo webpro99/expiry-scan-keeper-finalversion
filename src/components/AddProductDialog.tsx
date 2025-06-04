@@ -47,11 +47,38 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
     }
   };
 
+  const createStorageBucketIfNotExists = async () => {
+    try {
+      // Check if bucket exists
+      const { data: buckets } = await supabase.storage.listBuckets();
+      const bucketExists = buckets?.some(bucket => bucket.name === 'product-images');
+      
+      if (!bucketExists) {
+        // Create the bucket
+        const { error } = await supabase.storage.createBucket('product-images', {
+          public: true,
+          allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+          fileSizeLimit: 5242880 // 5MB
+        });
+        
+        if (error && !error.message.includes('already exists')) {
+          console.error('Error creating bucket:', error);
+          throw error;
+        }
+      }
+    } catch (error) {
+      console.error('Storage bucket setup error:', error);
+    }
+  };
+
   const analyzeImage = async () => {
     if (!imageFile) return;
 
     setLoading(true);
     try {
+      // Ensure storage bucket exists
+      await createStorageBucketIfNotExists();
+
       // Upload image first
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
@@ -60,42 +87,57 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
         .from('product-images')
         .upload(fileName, imageFile);
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        throw uploadError;
+      }
 
       const { data: { publicUrl } } = supabase.storage
         .from('product-images')
         .getPublicUrl(fileName);
 
-      // Analyze the image
-      const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-product-image', {
-        body: { imageUrl: publicUrl }
-      });
+      console.log('Image uploaded successfully:', publicUrl);
 
-      if (analysisError) throw analysisError;
+      // Try to analyze the image using the edge function
+      try {
+        const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-product-image', {
+          body: { imageUrl: publicUrl }
+        });
 
-      setAnalysisResult(analysisData);
+        if (analysisError) {
+          console.error('Analysis error:', analysisError);
+          throw analysisError;
+        }
 
-      // Auto-fill form if analysis found data
-      if (analysisData?.productName) {
-        setFormData(prev => ({ ...prev, name: analysisData.productName }));
-      }
-      if (analysisData?.brand) {
-        setFormData(prev => ({ ...prev, brand: analysisData.brand }));
-      }
-      if (analysisData?.expiryDate) {
-        setFormData(prev => ({ ...prev, expiry_date: analysisData.expiryDate }));
-      }
+        console.log('Analysis result:', analysisData);
+        setAnalysisResult(analysisData);
 
-      // Show manual input option if no expiry date detected
-      if (!analysisData?.expiryDate) {
+        // Auto-fill form if analysis found data
+        if (analysisData?.productName) {
+          setFormData(prev => ({ ...prev, name: analysisData.productName }));
+        }
+        if (analysisData?.brand) {
+          setFormData(prev => ({ ...prev, brand: analysisData.brand }));
+        }
+        if (analysisData?.expiryDate) {
+          setFormData(prev => ({ ...prev, expiry_date: analysisData.expiryDate }));
+        }
+
+        // Show manual input option if no expiry date detected
+        if (!analysisData?.expiryDate) {
+          setShowManualInput(true);
+          toast.info('لم يتم العثور على تاريخ انتهاء الصلاحية في الصورة. يرجى إدخاله يدوياً.');
+        }
+
+        toast.success('تم تحليل الصورة بنجاح!');
+      } catch (analysisError) {
+        console.error('Image analysis failed:', analysisError);
+        toast.info('لم يتم تحليل الصورة. يرجى إدخال البيانات يدوياً.');
         setShowManualInput(true);
-        toast.info('لم يتم العثور على تاريخ انتهاء الصلاحية في الصورة. يرجى إدخاله يدوياً.');
       }
-
-      toast.success('تم تحليل الصورة بنجاح!');
     } catch (error: any) {
-      console.error('Error analyzing image:', error);
-      toast.error('حدث خطأ في تحليل الصورة');
+      console.error('Error in image processing:', error);
+      toast.error('حدث خطأ في معالجة الصورة');
       setShowManualInput(true);
     } finally {
       setLoading(false);
@@ -103,6 +145,9 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
   };
 
   const uploadImage = async (file: File): Promise<string> => {
+    // Ensure storage bucket exists
+    await createStorageBucketIfNotExists();
+    
     const fileExt = file.name.split('.').pop();
     const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
     
@@ -279,6 +324,7 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               placeholder="مثال: حليب الصافي"
+              className="text-right"
               required
             />
           </div>
@@ -291,6 +337,7 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
               value={formData.brand}
               onChange={(e) => handleInputChange('brand', e.target.value)}
               placeholder="مثال: الصافي"
+              className="text-right"
             />
           </div>
 
@@ -301,13 +348,13 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
               {showManualInput && <span className="text-red-500 ml-1">*</span>}
             </Label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 id="expiry_date"
                 type="date"
                 value={formData.expiry_date}
                 onChange={(e) => handleInputChange('expiry_date', e.target.value)}
-                className={`pl-10 ${showManualInput ? 'border-orange-300 focus:ring-orange-500' : ''}`}
+                className={`pr-10 text-right ${showManualInput ? 'border-orange-300 focus:ring-orange-500' : ''}`}
                 required={showManualInput}
               />
             </div>
@@ -326,7 +373,7 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
             <Button type="submit" disabled={loading || !formData.name}>
               {loading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white ml-2"></div>
                   جاري الحفظ...
                 </>
               ) : (
