@@ -12,9 +12,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { differenceInDays, parseISO } from 'date-fns';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { Package } from "lucide-react";
+import { Package, Sparkles } from "lucide-react";
 
-// Import the new components
+// Import the redesigned components
 import WelcomeSection from "@/components/dashboard/WelcomeSection";
 import SearchSection from "@/components/dashboard/SearchSection";
 import StatsGrid from "@/components/dashboard/StatsGrid";
@@ -81,25 +81,25 @@ const Dashboard = () => {
 
   const content = {
     ar: {
-      welcome: "مرحباً بك",
-      subtitle: "لوحة التحكم الرئيسية",
-      quickInsights: "نظرة سريعة",
+      welcome: "أهلاً وسهلاً",
+      subtitle: "لوحة التحكم الذكية",
+      quickInsights: "الإحصائيات السريعة",
       totalProducts: "إجمالي المنتجات",
       expired: "منتهية الصلاحية",
       expiringSoon: "تنتهي قريباً",
       good: "صالحة",
-      quickActions: "إجراءات سريعة",
+      quickActions: "الإجراءات السريعة",
       addProduct: "إضافة منتج",
       scanBarcode: "مسح باركود",
       viewReports: "عرض التقارير",
       viewAnalytics: "التحليلات",
       productOverview: "نظرة عامة على المنتجات",
-      searchPlaceholder: "البحث في المنتجات...",
+      searchPlaceholder: "البحث في المنتجات والفئات...",
       recentProducts: "المنتجات الحديثة"
     },
     en: {
-      welcome: "Welcome back",
-      subtitle: "Main Dashboard",
+      welcome: "Welcome Back",
+      subtitle: "Smart Dashboard",
       quickInsights: "Quick Insights",
       totalProducts: "Total Products",
       expired: "Expired",
@@ -111,7 +111,7 @@ const Dashboard = () => {
       viewReports: "View Reports",
       viewAnalytics: "Analytics",
       productOverview: "Product Overview",
-      searchPlaceholder: "Search products...",
+      searchPlaceholder: "Search products and categories...",
       recentProducts: "Recent Products"
     }
   };
@@ -120,18 +120,25 @@ const Dashboard = () => {
 
   if (preferencesLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-indigo-950">
-        <div className="flex flex-col items-center space-y-6">
+      <div className="min-h-screen flex items-center justify-center gradient-mesh">
+        <div className="flex flex-col items-center space-y-8">
           <div className="relative">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-xl">
-              <Package className="w-8 h-8 text-white" />
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-2xl">
+              <Package className="w-10 h-10 text-white" />
             </div>
-            <div className="absolute inset-0 w-16 h-16 rounded-3xl bg-gradient-to-br from-blue-500 to-purple-600 animate-ping opacity-20"></div>
+            <div className="absolute inset-0 w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 animate-ping opacity-20"></div>
+            <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-500 border-4 border-white animate-pulse"></div>
           </div>
-          <div className="flex space-x-2">
-            <div className="w-3 h-3 rounded-full bg-blue-500 animate-bounce"></div>
-            <div className="w-3 h-3 rounded-full bg-purple-500 animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-            <div className="w-3 h-3 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          <div className="text-center space-y-4">
+            <div className="flex justify-center space-x-2">
+              <div className="w-3 h-3 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 animate-bounce"></div>
+              <div className="w-3 h-3 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+              <div className="w-3 h-3 rounded-full bg-gradient-to-r from-pink-500 to-red-500 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+            <div className="space-y-2">
+              <div className="w-32 h-4 bg-gradient-to-r from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 rounded-full shimmer"></div>
+              <div className="w-24 h-3 bg-gradient-to-r from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 rounded-full shimmer"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -141,10 +148,10 @@ const Dashboard = () => {
   return (
     <ProtectedRoute>
       <SidebarProvider>
-        <div className={`min-h-screen w-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-indigo-950 sidebar-container ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
+        <div className={`min-h-screen w-full gradient-mesh sidebar-container ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
           <AppSidebar language={preferences.language} />
           
-          <SidebarInset>
+          <SidebarInset className="relative">
             <DashboardHeader
               language={preferences.language}
               theme={preferences.theme}
@@ -152,7 +159,12 @@ const Dashboard = () => {
               onThemeChange={updateTheme}
             />
 
-            <main className="p-8 space-y-8">
+            {/* Main Content */}
+            <main className="p-8 space-y-10 relative">
+              {/* Decorative Elements */}
+              <div className="absolute top-0 left-1/4 w-64 h-64 bg-gradient-to-br from-blue-400/5 to-transparent rounded-full blur-3xl"></div>
+              <div className="absolute top-1/3 right-1/4 w-48 h-48 bg-gradient-to-br from-purple-400/5 to-transparent rounded-full blur-2xl"></div>
+
               {/* Welcome Section */}
               <WelcomeSection 
                 user={user}
@@ -198,11 +210,22 @@ const Dashboard = () => {
               />
 
               {/* Products List */}
-              <div>
-                <h2 className={`text-2xl font-bold text-slate-800 dark:text-slate-200 mb-6 ${isRTL ? 'text-right' : 'text-left'}`}>
-                  {t.recentProducts}
-                </h2>
-                <Card className="border-0 shadow-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl">
+              <div className="relative">
+                <div className={`flex items-center justify-between mb-6 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                  <div className={isRTL ? 'text-right' : 'text-left'}>
+                    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
+                      {t.recentProducts}
+                    </h2>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1">
+                      {isRTL ? 'آخر المنتجات المضافة والمحدثة' : 'Latest added and updated products'}
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                    <Sparkles className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+                
+                <Card className="border-0 shadow-2xl bg-white/90 dark:bg-gray-900/90 backdrop-blur-2xl rounded-3xl overflow-hidden">
                   <CardContent className="p-8">
                     <ProductList searchTerm={searchTerm} />
                   </CardContent>
