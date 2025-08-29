@@ -131,49 +131,7 @@
     border-left: 1px solid hsl(var(--border));
   }
 }
-
-@layer components {
-  .gradient-mesh {
-    background: linear-gradient(135deg, 
-      hsl(var(--primary) / 0.1) 0%, 
-      hsl(var(--secondary) / 0.05) 25%, 
-      transparent 50%, 
-      hsl(var(--accent) / 0.05) 75%, 
-      hsl(var(--primary) / 0.1) 100%);
-  }
-  
-  .glass-card {
-    @apply bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl border border-white/20 dark:border-gray-700/20 shadow-2xl shadow-black/5 dark:shadow-black/20;
-  }
-  
-  .neo-card {
-    @apply bg-gradient-to-br from-white to-gray-50/50 dark:from-gray-900 dark:to-gray-800/50 border border-gray-200/50 dark:border-gray-700/50 shadow-lg shadow-black/5 dark:shadow-black/10;
-  }
-  
-  .floating-card {
-    @apply bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border border-gray-200/30 dark:border-gray-700/30 shadow-xl shadow-black/10 dark:shadow-black/20 hover:shadow-2xl hover:shadow-black/20 dark:hover:shadow-black/30 transition-all duration-500;
-  }
-
-  .gradient-text {
-    @apply bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 dark:from-blue-400 dark:via-purple-400 dark:to-indigo-400 bg-clip-text text-transparent;
-  }
-
-  .sidebar-item {
-    @apply relative group overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98];
-  }
-
-  .sidebar-item::before {
-    @apply content-[''] absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700;
-  }
-
-  .nav-glow {
-    @apply relative before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-r before:from-blue-500/20 before:to-purple-500/20 before:opacity-0 before:transition-opacity before:duration-300 hover:before:opacity-100;
-  }
-
-  .metric-card {
-    @apply relative overflow-hidden group hover:scale-105 transition-all duration-300 before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/10 before:to-transparent before:opacity-0 before:transition-opacity before:duration-300 hover:before:opacity-100;
-  }
-}
+ 
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {

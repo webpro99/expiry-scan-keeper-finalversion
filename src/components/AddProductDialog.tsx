@@ -1,220 +1,149 @@
+// src/components/AddProductDialog.tsx
 
-import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import React, { useState } from "react";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Camera, Upload, Calendar, Package, Scan, AlertTriangle } from "lucide-react";
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './AuthProvider';
-import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { Input }  from "@/components/ui/input";
+import { Label }  from "@/components/ui/label";
+import { Badge }  from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Camera, Upload, Scan, Calendar, Package, AlertTriangle } from "lucide-react";
+import { supabase }    from "@/integrations/supabase/client";
+import { useAuth }     from "@/components/AuthProvider";
+import { toast }       from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
-interface AddProductDialogProps {
+interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange }) => {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
-  const [showManualInput, setShowManualInput] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    brand: '',
-    expiry_date: '',
-  });
+const AddProductDialog: React.FC<Props> = ({ open, onOpenChange }) => {
+  const { user }   = useAuth();
+  const qc         = useQueryClient();
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreview(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-      
-      // Reset previous analysis
-      setAnalysisResult(null);
-      setShowManualInput(false);
+  const [loading, setLoading]       = useState(false);
+  const [file, setFile]             = useState<File|null>(null);
+  const [preview, setPreview]       = useState<string|null>(null);
+  const [analysis, setAnalysis]     = useState<any>(null);
+  const [showManual, setShowManual] = useState(false);
+  const [form, setForm] = useState({ name:"", brand:"", expiry_date:"" });
+
+  const setField = (k: keyof typeof form, v:string) =>
+    setForm(f=>({ ...f, [k]: v }));
+
+  const reset = () => {
+    setForm({ name:"", brand:"", expiry_date:"" });
+    setFile(null); setPreview(null); setAnalysis(null); setShowManual(false);
+  };
+
+  const ensureBucket = async () => {
+    const { data:b } = await supabase.storage.listBuckets();
+    if (!b?.some(i=>i.name==="product-images")) {
+      await supabase.storage.createBucket("product-images",{
+        public:true,
+        allowedMimeTypes:["image/*"],
+        fileSizeLimit:5*1024*1024
+      });
     }
   };
 
-  const createStorageBucketIfNotExists = async () => {
-    try {
-      // Check if bucket exists
-      const { data: buckets } = await supabase.storage.listBuckets();
-      const bucketExists = buckets?.some(bucket => bucket.name === 'product-images');
-      
-      if (!bucketExists) {
-        // Create the bucket
-        const { error } = await supabase.storage.createBucket('product-images', {
-          public: true,
-          allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-          fileSizeLimit: 5242880 // 5MB
-        });
-        
-        if (error && !error.message.includes('already exists')) {
-          console.error('Error creating bucket:', error);
-          throw error;
-        }
-      }
-    } catch (error) {
-      console.error('Storage bucket setup error:', error);
-    }
-  };
-
-  const analyzeImage = async () => {
-    if (!imageFile) return;
-
-    setLoading(true);
-    try {
-      // Ensure storage bucket exists
-      await createStorageBucketIfNotExists();
-
-      // Upload image first
-      const fileExt = imageFile.name.split('.').pop();
-      const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
-      
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(fileName, imageFile);
-
-      if (uploadError) {
-        console.error('Upload error:', uploadError);
-        throw uploadError;
-      }
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(fileName);
-
-      console.log('Image uploaded successfully:', publicUrl);
-
-      // Try to analyze the image using the edge function
-      try {
-        const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-product-image', {
-          body: { imageUrl: publicUrl }
-        });
-
-        if (analysisError) {
-          console.error('Analysis error:', analysisError);
-          throw analysisError;
-        }
-
-        console.log('Analysis result:', analysisData);
-        setAnalysisResult(analysisData);
-
-        // Auto-fill form if analysis found data
-        if (analysisData?.productName) {
-          setFormData(prev => ({ ...prev, name: analysisData.productName }));
-        }
-        if (analysisData?.brand) {
-          setFormData(prev => ({ ...prev, brand: analysisData.brand }));
-        }
-        if (analysisData?.expiryDate) {
-          setFormData(prev => ({ ...prev, expiry_date: analysisData.expiryDate }));
-        }
-
-        // Show manual input option if no expiry date detected
-        if (!analysisData?.expiryDate) {
-          setShowManualInput(true);
-          toast.info('لم يتم العثور على تاريخ انتهاء الصلاحية في الصورة. يرجى إدخاله يدوياً.');
-        }
-
-        toast.success('تم تحليل الصورة بنجاح!');
-      } catch (analysisError) {
-        console.error('Image analysis failed:', analysisError);
-        toast.info('لم يتم تحليل الصورة. يرجى إدخال البيانات يدوياً.');
-        setShowManualInput(true);
-      }
-    } catch (error: any) {
-      console.error('Error in image processing:', error);
-      toast.error('حدث خطأ في معالجة الصورة');
-      setShowManualInput(true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const uploadImage = async (file: File): Promise<string> => {
-    // Ensure storage bucket exists
-    await createStorageBucketIfNotExists();
-    
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
-    
-    const { data, error } = await supabase.storage
-      .from('product-images')
-      .upload(fileName, file);
-
+  const uploadImage = async ():Promise<string> => {
+    if (!file || !user) return "";
+    await ensureBucket();
+    const ext=file.name.split(".").pop();
+    const path=`${user.id}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("product-images").upload(path,file);
     if (error) throw error;
-
-    const { data: { publicUrl } } = supabase.storage
-      .from('product-images')
-      .getPublicUrl(fileName);
-
+    const { data:{ publicUrl } } = supabase.storage.from("product-images").getPublicUrl(path);
     return publicUrl;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
+  /** handle both pick & camera */
+  const onPick = (e:React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setFile(f);
+    setAnalysis(null);
+    setShowManual(false);
 
+    const fr = new FileReader();
+    fr.onload = ev => setPreview(ev.target?.result as string);
+    fr.readAsDataURL(f);
+  };
+
+  const analyse = async () => {
+    if (!file || !user) return;
     setLoading(true);
     try {
-      let imageUrl = '';
+      const imgUrl = await uploadImage();
+      const { data, error } = await supabase.functions.invoke(
+        "analyze-product-image",
+        { body: { imageUrl: imgUrl } }
+      );
+      if (error) throw error;
+      setAnalysis(data);
 
-      // Upload image if provided
-      if (imageFile) {
-        imageUrl = await uploadImage(imageFile);
+      // normalize any JSON-in-markdown
+      let merged:any = { ...data };
+      if (typeof data.analysis === "string") {
+        const cleaned = data.analysis.replace(/```json|```/gi,"").trim();
+        const match   = cleaned.match(/\{[\s\S]*\}/);
+        if (match) {
+          try { merged = { ...merged, ...JSON.parse(match[0]) }; }
+          catch {}
+        }
       }
 
-      // Save product to database
-      const { error } = await supabase
-        .from('products')
-        .insert({
-          user_id: user.id,
-          name: formData.name,
-          brand: formData.brand || null,
-          expiry_date: formData.expiry_date || null,
-          image_url: imageUrl || null,
-          image_analysis: analysisResult,
-        });
+      const name  = merged.productName  ?? merged.product_name;
+      const brand = merged.brand        ?? merged.brand_name ?? merged.brand;
+      const date  = merged.expiryDate   ?? merged.expiry_date;
 
-      if (error) throw error;
+      if (name)  setField("name",  name);
+      if (brand) setField("brand", brand);
+      if (date)  { setField("expiry_date", date); setShowManual(false); }
+      else       { setShowManual(true); }
 
-      toast.success('تم إضافة المنتج بنجاح!');
-      
-      // Reset form
-      setFormData({ name: '', brand: '', expiry_date: '' });
-      setImageFile(null);
-      setImagePreview(null);
-      setAnalysisResult(null);
-      setShowManualInput(false);
-      
-      // Refresh products list
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      
-      // Close dialog
-      onOpenChange(false);
-    } catch (error: any) {
-      console.error('Error adding product:', error);
-      toast.error('حدث خطأ في إضافة المنتج');
+      toast.success("تم تحليل الصورة بنجاح");
+    } catch(err:any){
+      console.error(err);
+      toast.error("تعذّر تحليل الصورة، أدخل البيانات يدويًا");
+      setShowManual(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const save = async (e:React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setLoading(true);
+    try {
+      const img = file ? await uploadImage() : "";
+      const { error } = await supabase.from("products").insert({
+        user_id: user.id,
+        name: form.name,
+        brand: form.brand || null,
+        expiry_date: form.expiry_date || null,
+        image_url: img || null,
+        image_analysis: analysis,
+      });
+      if (error) throw error;
+
+      toast.success("تم إضافة المنتج");
+      qc.invalidateQueries({ queryKey:["products"] });
+      reset();
+      onOpenChange(false);
+    }
+    catch(err:any){
+      console.error(err);
+      toast.error("خطأ أثناء الإضافة");
+    }
+    finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -222,163 +151,150 @@ const AddProductDialog: React.FC<AddProductDialogProps> = ({ open, onOpenChange 
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            إضافة منتج جديد
+            <Package className="h-5 w-5"/> إضافة منتج جديد
           </DialogTitle>
           <DialogDescription>
-            أضف منتجاً جديداً لتتبع تاريخ انتهاء صلاحيته
+            أضف منتجًا لتتبع تاريخ الانتهاء
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Image Upload */}
+        <form onSubmit={save} className="space-y-4">
+          {/* ─ image controls */}
           <div className="space-y-2">
-            <Label htmlFor="image">صورة المنتج</Label>
-            <div className="flex items-center gap-2">
+            <Label>صورة المنتج</Label>
+            <div className="flex gap-2">
+              {/* file picker */}
+              <input id="pick" type="file" hidden accept="image/*" onChange={onPick}/>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={()=>document.getElementById("pick")?.click()}
+                className="flex items-center gap-2"
+              >
+                {file
+                  ? <><Upload className="h-4 w-4"/> تم اختيار</>
+                  : <><Upload className="h-4 w-4"/> اختر صورة</>}
+              </Button>
+
+              {/* camera capture */}
               <input
-                id="image"
+                id="camera"
                 type="file"
+                capture="environment"
+                hidden
                 accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
+                onChange={onPick}
               />
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => document.getElementById('image')?.click()}
+                onClick={()=>document.getElementById("camera")?.click()}
                 className="flex items-center gap-2"
               >
-                {imageFile ? (
-                  <>
-                    <Camera className="h-4 w-4" />
-                    تم اختيار الصورة
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" />
-                    اختر صورة
-                  </>
-                )}
+                <Camera className="h-4 w-4"/> التقاط
               </Button>
-              
-              {imageFile && (
+
+              {/* analyse */}
+              {file && (
                 <Button
                   type="button"
-                  onClick={analyzeImage}
+                  onClick={analyse}
                   disabled={loading}
                   className="flex items-center gap-2"
                 >
-                  <Scan className="h-4 w-4" />
-                  {loading ? 'جاري التحليل...' : 'تحليل الصورة'}
+                  <Scan className="h-4 w-4"/>
+                  {loading ? "جاري التحليل..." : "تحليل"}
                 </Button>
               )}
             </div>
-            
-            {imagePreview && (
-              <div className="mt-2">
-                <img 
-                  src={imagePreview} 
-                  alt="Preview" 
-                  className="w-full h-48 object-cover rounded-lg border"
-                />
-              </div>
+
+            {preview && (
+              <img
+                src={preview}
+                alt="preview"
+                className="w-full h-48 object-cover mt-2 rounded border"
+              />
             )}
 
-            {analysisResult && (
+            {analysis && (
               <Card className="mt-2">
-                <CardContent className="p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className="text-green-600">
-                      تم التحليل
-                    </Badge>
-                  </div>
-                  {analysisResult.analysis && (
-                    <p className="text-sm text-gray-600">{analysisResult.analysis}</p>
+                <CardContent className="p-3 space-y-1">
+                  <Badge variant="outline" className="text-green-600">
+                    تم التحليل
+                  </Badge>
+                  {analysis.analysis && (
+                    <pre className="text-xs whitespace-pre-wrap text-gray-400">
+                      {analysis.analysis}
+                    </pre>
                   )}
                 </CardContent>
               </Card>
             )}
 
-            {showManualInput && (
+            {showManual && (
               <Card className="mt-2 border-orange-200 bg-orange-50">
-                <CardContent className="p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="h-4 w-4 text-orange-600" />
-                    <span className="text-sm font-medium text-orange-800">
-                      تاريخ الانتهاء غير واضح
-                    </span>
-                  </div>
+                <CardContent className="p-3 flex gap-2">
+                  <AlertTriangle className="h-4 w-4 text-orange-600"/>
                   <p className="text-xs text-orange-700">
-                    يرجى إدخال تاريخ انتهاء الصلاحية يدوياً في الحقل أدناه
+                    تاريخ الانتهاء غير واضح، أدخله يدويًا أدناه
                   </p>
                 </CardContent>
               </Card>
             )}
           </div>
 
-          {/* Product Name */}
+          {/* ─ product fields */}
           <div className="space-y-2">
-            <Label htmlFor="name">اسم المنتج *</Label>
+            <Label>اسم المنتج *</Label>
             <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="مثال: حليب الصافي"
-              className="text-right"
+              value={form.name}
+              onChange={e=>setField("name", e.target.value)}
               required
             />
           </div>
 
-          {/* Brand */}
           <div className="space-y-2">
-            <Label htmlFor="brand">العلامة التجارية</Label>
+            <Label>العلامة التجارية</Label>
             <Input
-              id="brand"
-              value={formData.brand}
-              onChange={(e) => handleInputChange('brand', e.target.value)}
-              placeholder="مثال: الصافي"
-              className="text-right"
+              value={form.brand}
+              onChange={e=>setField("brand", e.target.value)}
             />
           </div>
 
-          {/* Expiry Date */}
           <div className="space-y-2">
-            <Label htmlFor="expiry_date">
-              تاريخ انتهاء الصلاحية
-              {showManualInput && <span className="text-red-500 ml-1">*</span>}
+            <Label>
+              تاريخ الانتهاء {showManual && <span className="text-red-500">*</span>}
             </Label>
             <div className="relative">
-              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4"/>
               <Input
-                id="expiry_date"
                 type="date"
-                value={formData.expiry_date}
-                onChange={(e) => handleInputChange('expiry_date', e.target.value)}
-                className={`pr-10 text-right ${showManualInput ? 'border-orange-300 focus:ring-orange-500' : ''}`}
-                required={showManualInput}
+                required={showManual}
+                className={`pr-10 ${showManual ? "border-orange-300 focus:ring-orange-500" : ""}`}
+                value={form.expiry_date}
+                onChange={e=>setField("expiry_date", e.target.value)}
               />
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* ─ actions */}
           <div className="flex justify-end gap-3 pt-4">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
               disabled={loading}
+              onClick={()=>onOpenChange(false)}
             >
               إلغاء
             </Button>
-            <Button type="submit" disabled={loading || !formData.name}>
-              {loading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white ml-2"></div>
-                  جاري الحفظ...
-                </>
-              ) : (
-                'إضافة المنتج'
-              )}
+            <Button
+              type="submit"
+              disabled={loading || !form.name}
+            >
+              {loading
+                ? <span className="animate-spin h-4 w-4 border-b-2 border-white rounded-full mr-2" />
+                : "إضافة المنتج"
+              }
             </Button>
           </div>
         </form>

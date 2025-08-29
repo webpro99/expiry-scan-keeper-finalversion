@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -88,22 +87,49 @@ const Auth = () => {
 
     try {
       if (isLogin) {
+        console.log('Attempting login...');
         const { error } = await supabase.auth.signInWithPassword({
           email: formData.email,
           password: formData.password,
         });
 
-        if (error) throw error;
+        if (error) {
+          console.error('Login error:', error);
+          if (error.message.includes('Invalid login credentials')) {
+            toast.error(language === 'ar' ? 'بيانات تسجيل الدخول غير صحيحة' : 'Invalid login credentials');
+          } else {
+            toast.error(error.message);
+          }
+          return;
+        }
         
         toast.success(language === 'ar' ? 'تم تسجيل الدخول بنجاح' : 'Login successful');
         navigate('/dashboard');
       } else {
+        // Validation
         if (formData.password !== formData.confirmPassword) {
           toast.error(language === 'ar' ? 'كلمات المرور غير متطابقة' : 'Passwords do not match');
           return;
         }
 
-        // Sign up the user
+        if (formData.password.length < 6) {
+          toast.error(language === 'ar' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : 'Password must be at least 6 characters');
+          return;
+        }
+
+        if (!formData.name.trim()) {
+          toast.error(language === 'ar' ? 'الاسم مطلوب' : 'Name is required');
+          return;
+        }
+
+        console.log('Attempting signup with:', {
+          email: formData.email,
+          name: formData.name,
+          phone: formData.phone,
+          user_type: accountType
+        });
+
+        // Sign up the user with metadata
         const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: formData.email,
           password: formData.password,
@@ -111,30 +137,46 @@ const Auth = () => {
             data: {
               name: formData.name,
               phone: formData.phone,
-              account_type: accountType,
+              user_type: accountType,
             }
           }
         });
 
-        if (signUpError) throw signUpError;
-
-        // Since email confirmation is disabled, the user should be automatically signed in
-        if (signUpData.user && !signUpData.session) {
-          // If for some reason there's no session, try to sign them in
-          const { error: signInError } = await supabase.auth.signInWithPassword({
-            email: formData.email,
-            password: formData.password,
-          });
-
-          if (signInError) throw signInError;
+        if (signUpError) {
+          console.error('Signup error:', signUpError);
+          
+          if (signUpError.message.includes('User already registered')) {
+            toast.error(language === 'ar' ? 'هذا البريد الإلكتروني مسجل مسبقاً' : 'This email is already registered');
+          } else if (signUpError.message.includes('Invalid email')) {
+            toast.error(language === 'ar' ? 'البريد الإلكتروني غير صحيح' : 'Invalid email address');
+          } else if (signUpError.message.includes('Password')) {
+            toast.error(language === 'ar' ? 'كلمة المرور ضعيفة' : 'Password is too weak');
+          } else {
+            toast.error(signUpError.message);
+          }
+          return;
         }
-        
-        toast.success(language === 'ar' ? 'تم إنشاء الحساب بنجاح!' : 'Account created successfully!');
-        navigate('/dashboard');
+
+        console.log('Signup successful:', signUpData);
+
+        // Check if user was created successfully
+        if (signUpData.user) {
+          toast.success(language === 'ar' ? 'تم إنشاء الحساب بنجاح!' : 'Account created successfully!');
+          
+          // If there's a session, redirect to dashboard
+          if (signUpData.session) {
+            console.log('User signed up and logged in automatically');
+            navigate('/dashboard');
+          } else {
+            // If no session (email confirmation required), let user know
+            toast.success(language === 'ar' ? 'يرجى تأكيد البريد الإلكتروني ثم تسجيل الدخول' : 'Please confirm your email and then sign in');
+            setIsLogin(true);
+          }
+        }
       }
     } catch (error: any) {
       console.error('Auth error:', error);
-      toast.error(error.message || (language === 'ar' ? 'حدث خطأ' : 'An error occurred'));
+      toast.error(error.message || (language === 'ar' ? 'حدث خطأ غير متوقع' : 'An unexpected error occurred'));
     } finally {
       setLoading(false);
     }
@@ -213,6 +255,7 @@ const Auth = () => {
                     value={formData.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                     required
+                    placeholder={language === 'ar' ? 'أدخل اسمك الكامل' : 'Enter your full name'}
                   />
                 </div>
               )}
@@ -226,6 +269,7 @@ const Auth = () => {
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   required
+                  placeholder={language === 'ar' ? 'أدخل بريدك الإلكتروني' : 'Enter your email'}
                 />
               </div>
 
@@ -238,7 +282,7 @@ const Auth = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => handleInputChange('phone', e.target.value)}
-                    required
+                    placeholder={language === 'ar' ? 'أدخل رقم جوالك' : 'Enter your phone number'}
                   />
                 </div>
               )}
@@ -252,6 +296,8 @@ const Auth = () => {
                   value={formData.password}
                   onChange={(e) => handleInputChange('password', e.target.value)}
                   required
+                  placeholder={language === 'ar' ? 'أدخل كلمة المرور' : 'Enter your password'}
+                  minLength={6}
                 />
               </div>
 
@@ -265,6 +311,8 @@ const Auth = () => {
                     value={formData.confirmPassword}
                     onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
                     required
+                    placeholder={language === 'ar' ? 'أعد إدخال كلمة المرور' : 'Confirm your password'}
+                    minLength={6}
                   />
                 </div>
               )}
